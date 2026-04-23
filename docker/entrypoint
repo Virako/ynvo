@@ -1,12 +1,22 @@
 #!/bin/sh
 
-if [ "$1" = 'admin' ]; then
-    cd /app
-    daphne invoices.asgi:application -b 0.0.0.0 -p 8000
-elif [ "$1" = 'migrate' ]; then
-    cd /app
-    python manage.py migrate
-else
-    echo "Unknow argument $1"
-    exit 1
-fi
+cd /app
+
+case "$1" in
+    server)
+        exec gunicorn invoices.wsgi:application \
+            --bind unix:/app/run/gunicorn.sock \
+            --workers "${GUNICORN_WORKERS:-2}"
+        ;;
+    migrate)
+        exec python manage.py migrate
+        ;;
+    collectstatic)
+        exec python manage.py collectstatic --noinput
+        ;;
+    *)
+        echo "Unknown argument: $1"
+        echo "Usage: entrypoint {server|migrate|collectstatic}"
+        exit 1
+        ;;
+esac

@@ -99,6 +99,10 @@ DATABASES = {
     "default": {
         "ENGINE": env.get("DB_ENGINE", "django.db.backends.sqlite3"),
         "NAME": env.get("DB_NAME", "db.sqlite3"),
+        "USER": env.get("DB_USER", "invoices"),
+        "PASSWORD": env.get("DB_PASSWORD", "invoices"),
+        "HOST": env.get("DB_HOST", "localhost"),
+        "PORT": env.get("DB_PORT", "5432"),
     }
 }
 

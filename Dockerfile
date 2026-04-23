@@ -9,4 +9,4 @@ COPY docker/entrypoint /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
 COPY . /app
 
-CMD python3 manage.py collectstatic --noinput
+CMD ["entrypoint", "server"]
