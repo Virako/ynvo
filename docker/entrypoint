@@ -4,15 +4,15 @@ cd /app
 
 case "$1" in
     server)
-        exec gunicorn invoices.wsgi:application \
+        exec uv run --no-sync gunicorn invoices.wsgi:application \
             --bind unix:/app/run/gunicorn.sock \
             --workers "${GUNICORN_WORKERS:-2}"
         ;;
     migrate)
-        exec python manage.py migrate
+        exec uv run --no-sync python manage.py migrate
         ;;
     collectstatic)
-        exec python manage.py collectstatic --noinput
+        exec uv run --no-sync python manage.py collectstatic --noinput
         ;;
     *)
         echo "Unknown argument: $1"
