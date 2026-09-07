@@ -87,7 +87,10 @@ Para el primer registro de la cadena, `Huella` queda vacío (pero el campo se in
 - `aeat_client.py` — Cliente SOAP para el envío de registros a la AEAT
   (mutual TLS, SOAP 1.1, parseo de respuesta, conversión PFX→PEM).
 - `schemas/` — XSD oficiales de la AEAT (SuministroLR, SuministroInformacion,
-  RespuestaSuministro).
+  RespuestaSuministro) más `xmldsig-core-schema.xsd` de W3C, que
+  SuministroInformacion importa. El `schemaLocation` de ese import apunta al
+  fichero local en vez de a w3.org para validar sin red (lxml ≥ 6 no descarga
+  esquemas por HTTP).
 
 ## Uso
 
