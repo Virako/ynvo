@@ -27,3 +27,16 @@ una clave conocida.
 
 **Estrategia recomendada**: sin default para `SECRET_KEY` (fallar al
 arrancar si falta) y `DEBUG` a `False` por defecto, ajustando el entorno local.
+
+### Ejecutar el contenedor como usuario sin privilegios
+
+- **Severidad**: media
+- **Tamaño**: S
+- **Tipo**: seguridad
+
+El `Dockerfile` no declara `USER`, así que gunicorn corre como root dentro
+del contenedor.
+
+**Estrategia recomendada**: crear un usuario de sistema, darle propiedad
+de `/app` (incluido `/app/run`, donde vive el socket de gunicorn) y añadir
+`USER`; comprobar que el proxy del host puede seguir leyendo el socket.
