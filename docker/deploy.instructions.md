@@ -23,10 +23,13 @@ imagen copias de BD con otro sufijo (`*.sqlite3.bck*`), volcados `*.json`,
 
 `SECRET_KEY` tiene como default `"example"` y `DEBUG` es `True` si no se
 define la variable: si producción no las define, arranca con debug activo y
-una clave conocida.
+una clave conocida. Igual con PostgreSQL: `DB_USER`/`DB_PASSWORD` caen a
+`"invoices"` y `DB_HOST` a `localhost`, así que un `.env` incompleto arranca
+con credenciales triviales o falla sin decir qué falta.
 
 **Estrategia recomendada**: sin default para `SECRET_KEY` (fallar al
 arrancar si falta) y `DEBUG` a `False` por defecto, ajustando el entorno local.
+Exigir `DB_USER`, `DB_PASSWORD` y `DB_HOST` cuando `DB_ENGINE` sea PostgreSQL.
 
 ### Ejecutar el contenedor como usuario sin privilegios
 
