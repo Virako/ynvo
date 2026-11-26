@@ -32,6 +32,8 @@ No hay `.python-version`: con `requires-python = ">=3.13"` uv puede elegir una
   `VERIFACTU_FIXES_FROM_YEAR` (`ynvo/models.py`).
 - Desde 2027, registrar exige `VERIFACTU_SOFTWARE_COMPANY` y
   `VERIFACTU_SOFTWARE_NIF`.
+- `manage.py verifactu_audit [--year AAAA]` valida los registros guardados
+  (XSD, huella, encadenamiento y QR); sale con error si alguno falla.
 
 ## Deuda técnica
 
