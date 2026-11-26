@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
 from django_verifactu.models import InvoiceRecord
@@ -30,6 +31,7 @@ from verifactu.xml_builder import (
     build_cancellation_xml,
     build_registration_xml,
 )
+from ynvo.models import VERIFACTU_FIXES_FROM_YEAR
 
 if TYPE_CHECKING:
     from ynvo.models import Invoice
@@ -86,6 +88,14 @@ def register_invoice(invoice: Invoice) -> InvoiceRecord:
         raise ValueError("Invoice already has a VeriFactu record")
     if invoice.proforma:
         raise ValueError("Cannot register a proforma invoice")
+    fixed = (invoice.year or 0) >= VERIFACTU_FIXES_FROM_YEAR
+    if fixed and not (
+        getattr(settings, "VERIFACTU_SOFTWARE_COMPANY", "")
+        and getattr(settings, "VERIFACTU_SOFTWARE_NIF", "")
+    ):
+        raise ImproperlyConfigured(
+            "VERIFACTU_SOFTWARE_COMPANY and VERIFACTU_SOFTWARE_NIF are required"
+        )
 
     issuer_nif = invoice.invo_from.vat
     serial_number = invoice.number_wadobo()
@@ -95,10 +105,15 @@ def register_invoice(invoice: Invoice) -> InvoiceRecord:
     subtotal = next(t[2] for t in totals if t[0] == "subtotal")
     tax_row = next((t for t in totals if t[0] == "tax"), None)
     tax_amount = tax_row[2] if tax_row else 0.0
-    total_row = next(t for t in totals if t[0] == "total")
+    total_tag = "invoice-total" if fixed else "total"
+    total_row = next(t for t in totals if t[0] == total_tag)
     total_amount = total_row[2]
 
-    timestamp_str, now = _generation_timestamp()
+    if fixed:
+        now = timezone.now()
+        timestamp_str = timezone.localtime(now).isoformat(timespec="seconds")
+    else:
+        timestamp_str, now = _generation_timestamp()
     previous = _build_previous(issuer_nif)
     previous_fingerprint = previous.fingerprint if previous else ""
 
@@ -143,7 +158,13 @@ def register_invoice(invoice: Invoice) -> InvoiceRecord:
         qr_url=qr_url,
     )
 
-    record.xml_content = _build_registration_xml(record).decode("UTF-8")
+    if fixed:
+        xml = _build_registration_xml_from_invoice(
+            record, invoice, previous, timestamp_str
+        )
+    else:
+        xml = _build_registration_xml(record)
+    record.xml_content = xml.decode("UTF-8")
     record.save(update_fields=["xml_content"])
 
     invoice.invoice_record = record
@@ -224,6 +245,32 @@ def _build_registration_xml(record: InvoiceRecord) -> bytes:
         previous=previous,
         is_amendment=record.is_amendment,
         prior_rejection=record.prior_rejection,
+    )
+    return build_registration_xml(data)
+
+
+def _build_registration_xml_from_invoice(
+    record: InvoiceRecord,
+    invoice: Invoice,
+    previous: PreviousInvoice | None,
+    timestamp_str: str,
+) -> bytes:
+    data = InvoiceData(
+        issuer_nif=record.issuer_nif,
+        issuer_name=invoice.invo_from.name,
+        serial_number=record.serial_number,
+        issue_date=record.issue_date.strftime("%d-%m-%Y"),
+        invoice_type=InvoiceType(record.invoice_type),
+        description="Servicios profesionales",
+        recipient_name=invoice.invo_to.name,
+        recipient_nif=invoice.invo_to.vat,
+        tax_details=[TaxDetail(**detail) for detail in record.tax_breakdown],
+        tax_amount=_format_amount(record.tax_amount),
+        total_amount=_format_amount(record.total_amount),
+        fingerprint=record.fingerprint,
+        generation_timestamp=timestamp_str,
+        software=_get_software_info(),
+        previous=previous,
     )
     return build_registration_xml(data)
 

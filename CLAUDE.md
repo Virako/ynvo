@@ -24,6 +24,15 @@ No hay `.python-version`: con `requires-python = ">=3.13"` uv puede elegir una
   `unix:/app/run/gunicorn.sock`.
 - La configuración va por variables de entorno (`invoices/settings.py`).
 
+## VeriFactu
+
+- Los registros de facturas anteriores a 2027 se generan como se emitieron
+  (redondeo, hora y XML incluidos) y no se tocan: lo fija
+  `ynvo/test_verifactu_2026.py`. Los arreglos aplican desde
+  `VERIFACTU_FIXES_FROM_YEAR` (`ynvo/models.py`).
+- Desde 2027, registrar exige `VERIFACTU_SOFTWARE_COMPANY` y
+  `VERIFACTU_SOFTWARE_NIF`.
+
 ## Deuda técnica
 
 En `docker/deploy.instructions.md` (despliegue y seguridad de la imagen).

@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -16,6 +18,11 @@ from ynvo.managers import (
     WriteTaskManager,
     WriteWorkManager,
 )
+
+# Invoices from earlier years keep their original amounts and VeriFactu records,
+# which were issued with inconsistent rounding and incomplete XML.
+VERIFACTU_FIXES_FROM_YEAR = 2027
+CENT = Decimal("0.01")
 
 
 class PersonalData(models.Model):
@@ -95,6 +102,8 @@ class Invoice(models.Model):
     )
 
     def get_totals(self):
+        if (self.year or 0) >= VERIFACTU_FIXES_FROM_YEAR:
+            return self._get_rounded_totals()
         subtotal = 0.0
         t_tax = 0.0
         t_reverse_tax = 0.0
@@ -123,6 +132,45 @@ class Invoice(models.Model):
             )
         else:
             res.append(["total", "TOTAL", total])
+        return res
+
+    def _get_rounded_totals(self):
+        subtotal = sum(
+            (
+                Decimal(str(fee.price)) * Decimal(str(fee.amount))
+                for fee in self.fees.all()
+            ),
+            Decimal("0"),
+        ).quantize(CENT, ROUND_HALF_UP)
+        tax = (subtotal * self.tax / 100).quantize(CENT, ROUND_HALF_UP)
+        withholding = (subtotal * self.reverse_tax / 100).quantize(CENT, ROUND_HALF_UP)
+        invoice_total = subtotal + tax
+        to_pay = invoice_total - withholding
+        res = [["subtotal", "Subtotal", subtotal]]
+        if self.tax:
+            res.append(["tax", f"{self.taxname} ({self.tax}%)", tax])
+        res.append(["invoice-total", "Total factura", invoice_total])
+        if self.reverse_tax:
+            res.append(
+                [
+                    "reverse-tax",
+                    f"{self.reverse_taxname} ({self.reverse_tax}%)",
+                    withholding,
+                ]
+            )
+        if self.extra_currency:
+            res.append(["total", f"Total a pagar ({self.currency})", to_pay])
+            res.append(
+                [
+                    "extra-total",
+                    f"Total a pagar ({self.extra_currency}) *",
+                    (to_pay * Decimal(str(self.currency_exchange))).quantize(
+                        CENT, ROUND_HALF_UP
+                    ),
+                ]
+            )
+        else:
+            res.append(["total", "Total a pagar", to_pay])
         return res
 
     @property

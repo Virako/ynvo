@@ -25,7 +25,7 @@ from ynvo.services import (
 def _make_invoice(
     *,
     vat="B12345678",
-    year=2027,
+    year=2026,
     number=1,
     tax=21,
     proforma=False,
@@ -35,6 +35,7 @@ def _make_invoice(
     invoice.invo_from.vat = vat
     invoice.proforma = proforma
     invoice.invoice_record = invoice_record
+    invoice.year = year
     invoice.created = date(year, 1, 15)
     invoice.tax = tax
     invoice.number_wadobo.return_value = f"{year}/{number:03d}"
