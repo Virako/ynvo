@@ -335,11 +335,10 @@ def _apply_response(record: InvoiceRecord, response: SubmissionResponse) -> None
 def submit_to_aeat(record: InvoiceRecord) -> None:
     """Submit an InvoiceRecord to AEAT via SOAP."""
     if record.operation_type == "alta":
-        xml = _build_registration_xml(record)
+        xml = record.xml_content.encode()
     else:
         xml = _build_cancellation_xml(record)
-
-    record.xml_content = xml.decode("UTF-8")
+        record.xml_content = xml.decode("UTF-8")
 
     client = AEATClient(
         cert_path=getattr(settings, "VERIFACTU_CERT_PATH", ""),

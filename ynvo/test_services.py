@@ -260,9 +260,11 @@ def test_apply_response_no_records_means_rejected():
 
 @patch("ynvo.services._apply_response")
 @patch("ynvo.services.AEATClient")
-@patch("ynvo.services._build_registration_xml", return_value=b"<xml/>")
-def test_submit_to_aeat_registration(mock_build, mock_client_cls, mock_apply):
-    record = _make_record(operation_type="alta")
+@patch("ynvo.services._build_registration_xml")
+def test_submit_to_aeat_sends_the_stored_registration_xml(
+    mock_build, mock_client_cls, mock_apply
+):
+    record = _make_record(operation_type="alta", xml_content="<stored/>")
     mock_client = MagicMock()
     mock_client_cls.return_value = mock_client
     mock_response = MagicMock()
@@ -270,10 +272,10 @@ def test_submit_to_aeat_registration(mock_build, mock_client_cls, mock_apply):
 
     submit_to_aeat(record)
 
-    mock_build.assert_called_once_with(record)
-    mock_client.submit.assert_called_once_with(b"<xml/>")
+    mock_build.assert_not_called()
+    mock_client.submit.assert_called_once_with(b"<stored/>")
     mock_apply.assert_called_once_with(record, mock_response)
-    assert record.xml_content == "<xml/>"
+    assert record.xml_content == "<stored/>"
 
 
 @patch("ynvo.services._apply_response")
@@ -293,9 +295,8 @@ def test_submit_to_aeat_cancellation(mock_build, mock_client_cls, mock_apply):
 
 
 @patch("ynvo.services.AEATClient")
-@patch("ynvo.services._build_registration_xml", return_value=b"<xml/>")
-def test_submit_to_aeat_error_sets_rejected(mock_build, mock_client_cls):
-    record = _make_record(operation_type="alta")
+def test_submit_to_aeat_error_sets_rejected(mock_client_cls):
+    record = _make_record(operation_type="alta", xml_content="<stored/>")
     mock_client = MagicMock()
     mock_client_cls.return_value = mock_client
     mock_client.submit.side_effect = AEATClientError("Connection failed")
