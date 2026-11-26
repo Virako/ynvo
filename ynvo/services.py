@@ -36,6 +36,17 @@ from ynvo.models import VERIFACTU_FIXES_FROM_YEAR
 if TYPE_CHECKING:
     from ynvo.models import Invoice
 
+SOFTWARE_2026 = SoftwareInfo(
+    name="",
+    nif="",
+    software_name="ynvo",
+    software_id="01",
+    version="1.0",
+    installation_number="01",
+    verifactu_only="S",
+    multi_ot="N",
+    multiple_ot="N",
+)
 
 # --- Helpers ---
 
@@ -214,7 +225,7 @@ def cancel_invoice_record(invoice: Invoice) -> InvoiceRecord:
 
 
 def _build_registration_xml(record: InvoiceRecord) -> bytes:
-    software = _get_software_info()
+    software = SOFTWARE_2026
     previous = _build_previous(record.issuer_nif)
     breakdown = record.tax_breakdown or []
     tax_details = [

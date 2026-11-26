@@ -108,9 +108,11 @@ def test_2026_xml_chains_to_its_own_fingerprint():
 
 
 @pytest.mark.django_db
-def test_2026_xml_leaves_recipient_issuer_name_and_software_empty(settings):
-    settings.VERIFACTU_SOFTWARE_COMPANY = ""
-    settings.VERIFACTU_SOFTWARE_NIF = ""
+def test_2026_xml_ignores_the_current_software_settings(settings):
+    settings.VERIFACTU_SOFTWARE_COMPANY = "Productor"
+    settings.VERIFACTU_SOFTWARE_NIF = "B12345674"
+    settings.VERIFACTU_SOFTWARE_NAME = "otro"
+    settings.VERIFACTU_SOFTWARE_VERSION = "2.0"
     transmitter = TransmitterFactory(vat="12345678Z")
     with patch("django.utils.timezone.now", return_value=SUMMER_2026):
         invoice = InvoiceFactory.create(invo_from=transmitter)
@@ -120,3 +122,5 @@ def test_2026_xml_leaves_recipient_issuer_name_and_software_empty(settings):
 
     assert root.xpath("//*[local-name()='NombreRazon']/text()") == []
     assert root.xpath("//*[local-name()='NIF']/text()") == ["12345678Z"]
+    assert root.xpath("//*[local-name()='NombreSistemaInformatico']/text()") == ["ynvo"]
+    assert root.xpath("//*[local-name()='Version']/text()") == ["1.0"]
