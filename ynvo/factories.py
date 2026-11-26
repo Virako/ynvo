@@ -47,7 +47,7 @@ class ClientFactory(factory.django.DjangoModelFactory):
     city = factory.Faker("city")
 
 
-class InvoiceFactory(factory.django.DjangoModelFactory):
+class InvoiceFactory(factory.django.DjangoModelFactory[Invoice]):
     class Meta:
         model = Invoice
 
