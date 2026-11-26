@@ -16,7 +16,7 @@ from os import environ as env
 from django.core.exceptions import ImproperlyConfigured
 
 
-def env_list(env_name, default=list):
+def env_list(env_name, default):
     """Get environment var and convert in python list. Example .env: APPS=x1,y2,z3"""
     list_vars = env.get(env_name, None)
     return list_vars.split(",") if list_vars else default
