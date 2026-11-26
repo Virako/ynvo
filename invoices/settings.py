@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/2.1/ref/settings/
 import os
 from os import environ as env
 
+from django.core.exceptions import ImproperlyConfigured
+
 
 def env_list(env_name, default=list):
     """Get environment var and convert in python list. Example .env: APPS=x1,y2,z3"""
@@ -151,6 +153,8 @@ EMAIL_HOST_PASSWORD = env.get("EMAIL_HOST_PASSWORD", "")
 # VeriFactu (Real Decreto 1007/2023) — No VeriFactu mode
 # Software identification (included in the XML SistemaInformatico block)
 VERIFACTU_ENVIRONMENT = env.get("VERIFACTU_ENV", "test")  # "test" | "production"
+if VERIFACTU_ENVIRONMENT == "production" and DEBUG:
+    raise ImproperlyConfigured("VERIFACTU_ENV=production requires DEBUG=False")
 VERIFACTU_SOFTWARE_COMPANY = env.get("VERIFACTU_SOFTWARE_COMPANY", "")
 VERIFACTU_SOFTWARE_NIF = env.get("VERIFACTU_SOFTWARE_NIF", "")
 VERIFACTU_SOFTWARE_NAME = env.get("VERIFACTU_SOFTWARE_NAME", "ynvo")
